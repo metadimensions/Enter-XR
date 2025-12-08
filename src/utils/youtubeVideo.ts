@@ -204,17 +204,17 @@ export async function getYouTubeVideoUrl(
       ? `${proxyBaseUrl}${videoId}`
       : `${proxyBaseUrl}/${videoId}`;
   } else {
-    // Try to use Supabase Edge Function from environment
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    // Try to use YouTube proxy service from environment (Railway, Render, etc.)
     const customProxyUrl = import.meta.env.VITE_YOUTUBE_PROXY_URL;
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 
     if (customProxyUrl) {
-      // Use custom proxy URL from env
+      // Use custom proxy URL from env (Railway service, etc.)
       proxyServiceUrl = customProxyUrl.endsWith('/')
-        ? `${customProxyUrl}${videoId}`
-        : `${customProxyUrl}/${videoId}`;
+        ? `${customProxyUrl}api/youtube/${videoId}`
+        : `${customProxyUrl}/api/youtube/${videoId}`;
     } else if (supabaseUrl) {
-      // Use Supabase Edge Function
+      // Fallback: Use Supabase Edge Function (if no direct proxy URL is set)
       const supabaseBaseUrl = supabaseUrl.replace(/\/$/, ''); // Remove trailing slash
       proxyServiceUrl = `${supabaseBaseUrl}/functions/v1/youtube-proxy?videoId=${videoId}`;
     }
@@ -278,10 +278,11 @@ export async function getYouTubeVideoUrl(
   if (!proxyServiceUrl) {
     console.warn('⚠️  Could not fetch YouTube video URL from proxy service');
     console.warn('💡 To enable video playback, set up a YouTube proxy service:');
-    console.warn('   1. Set VITE_SUPABASE_URL in your .env file (for Supabase Edge Function)');
-    console.warn('   2. Or set VITE_YOUTUBE_PROXY_URL for a custom proxy service');
-    console.warn('   3. Or call youtubePlayer.setProxyBaseUrl("https://your-backend.com/api/youtube")');
-    console.warn('   Example: https://your-backend.com/api/youtube/{videoId}');
+    console.warn('   1. Deploy the Python service (see backend/python/README.md)');
+    console.warn('   2. Set VITE_YOUTUBE_PROXY_URL in your .env file');
+    console.warn('   Example: VITE_YOUTUBE_PROXY_URL=https://your-app.up.railway.app');
+    console.warn('   3. Or call youtubePlayer.setProxyBaseUrl("https://your-backend.com")');
+    console.warn('   Note: The service URL should NOT include /api/youtube - that is added automatically');
   }
   
   return null;
