@@ -232,11 +232,26 @@ export async function getYouTubeVideoUrl(
   for (const url of proxyUrls) {
     try {
       console.log(`🔍 Trying to fetch YouTube video URL from: ${url}`);
+      
+      // Check if this is a Supabase Edge Function URL
+      const isSupabaseFunction = url.includes('/functions/v1/');
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+      
+      // Build headers
+      const headers: HeadersInit = {
+        'Accept': 'application/json',
+      };
+      
+      // Add Supabase auth headers if this is a Supabase function
+      if (isSupabaseFunction && supabaseAnonKey) {
+        headers['apikey'] = supabaseAnonKey;
+        headers['Authorization'] = `Bearer ${supabaseAnonKey}`;
+      }
+      
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Accept': 'application/json',
-        },
+        headers: headers,
       });
 
       if (response.ok) {
