@@ -185,23 +185,44 @@ export function createVideoElementFromUrl(videoUrl: string): HTMLVideoElement {
 /**
  * Fetches YouTube video direct URL from a proxy service
  * 
- * Note: You need to set up your own YouTube proxy service or use a public one.
- * Example proxy service endpoints:
- * - https://your-proxy.com/api/youtube/{videoId}
- * - https://api.example.com/youtube/{videoId}/stream
+ * Uses Supabase Edge Function by default, or a custom proxy URL if provided.
  * 
  * @param videoId YouTube video ID
- * @param proxyBaseUrl Optional base URL for your proxy service (default: null, will try common patterns)
+ * @param proxyBaseUrl Optional base URL for your proxy service (default: uses Supabase from env)
  * @returns Promise resolving to direct video URL or null if unavailable
  */
 export async function getYouTubeVideoUrl(
   videoId: string,
   proxyBaseUrl?: string | null
 ): Promise<string | null> {
-  // If no proxy URL provided, try some common public proxy patterns
-  // Note: These may not work or may be rate-limited. Set up your own proxy for production.
-  const proxyUrls = proxyBaseUrl
-    ? [`${proxyBaseUrl}/${videoId}`, `${proxyBaseUrl}/api/youtube/${videoId}`]
+  // Determine proxy service URL
+  let proxyServiceUrl: string | null = null;
+
+  if (proxyBaseUrl) {
+    // Use provided custom proxy URL
+    proxyServiceUrl = proxyBaseUrl.endsWith('/')
+      ? `${proxyBaseUrl}${videoId}`
+      : `${proxyBaseUrl}/${videoId}`;
+  } else {
+    // Try to use Supabase Edge Function from environment
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    const customProxyUrl = import.meta.env.VITE_YOUTUBE_PROXY_URL;
+
+    if (customProxyUrl) {
+      // Use custom proxy URL from env
+      proxyServiceUrl = customProxyUrl.endsWith('/')
+        ? `${customProxyUrl}${videoId}`
+        : `${customProxyUrl}/${videoId}`;
+    } else if (supabaseUrl) {
+      // Use Supabase Edge Function
+      const supabaseBaseUrl = supabaseUrl.replace(/\/$/, ''); // Remove trailing slash
+      proxyServiceUrl = `${supabaseBaseUrl}/functions/v1/youtube-proxy?videoId=${videoId}`;
+    }
+  }
+
+  // Try common proxy URL patterns if no explicit URL is set
+  const proxyUrls = proxyServiceUrl
+    ? [proxyServiceUrl]
     : [
         // Common proxy service patterns (uncomment and configure as needed)
         // `https://your-proxy-service.com/api/youtube/${videoId}`,
@@ -226,7 +247,12 @@ export async function getYouTubeVideoUrl(
         if (typeof videoUrl === 'string' && videoUrl.startsWith('http')) {
           console.log('✅ YouTube video URL obtained from proxy:', videoUrl);
           return videoUrl;
+        } else {
+          console.warn('⚠️  Proxy service returned invalid URL format:', data);
         }
+      } else {
+        const errorText = await response.text();
+        console.warn(`⚠️  Proxy service returned error (${response.status}):`, errorText);
       }
     } catch (error) {
       console.warn(`⚠️  Proxy service failed (${url}):`, error);
@@ -234,12 +260,14 @@ export async function getYouTubeVideoUrl(
     }
   }
 
-  console.warn('⚠️  Could not fetch YouTube video URL from proxy service');
-  console.warn('💡 To enable video playback, set up a YouTube proxy service:');
-  console.warn('   1. Create a backend endpoint that fetches YouTube video stream URL');
-  console.warn('   2. Update getYouTubeVideoUrl() with your proxy service URL');
-  console.warn('   3. Or use a service like youtube-dl or yt-dlp on your backend');
-  console.warn('   Example: https://your-backend.com/api/youtube/{videoId}');
+  if (!proxyServiceUrl) {
+    console.warn('⚠️  Could not fetch YouTube video URL from proxy service');
+    console.warn('💡 To enable video playback, set up a YouTube proxy service:');
+    console.warn('   1. Set VITE_SUPABASE_URL in your .env file (for Supabase Edge Function)');
+    console.warn('   2. Or set VITE_YOUTUBE_PROXY_URL for a custom proxy service');
+    console.warn('   3. Or call youtubePlayer.setProxyBaseUrl("https://your-backend.com/api/youtube")');
+    console.warn('   Example: https://your-backend.com/api/youtube/{videoId}');
+  }
   
   return null;
 }

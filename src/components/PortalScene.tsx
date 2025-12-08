@@ -384,7 +384,10 @@ function PortalScene({ youtubeUrl, onExit }: PortalSceneProps) {
             const youtubePlayer = new VRYouTubePlayer(scene, camera);
             youtubePlayerRef.current = youtubePlayer;
             
-            // Optionally set proxy service URL (uncomment and configure when you have one)
+            // Proxy service URL is automatically detected from environment variables:
+            // - VITE_SUPABASE_URL (for Supabase Edge Function)
+            // - VITE_YOUTUBE_PROXY_URL (for custom proxy)
+            // Or you can set it manually:
             // youtubePlayer.setProxyBaseUrl('https://your-backend.com/api/youtube');
             
             // Load video and get texture (will try proxy service if available)
