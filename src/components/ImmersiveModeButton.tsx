@@ -5,11 +5,6 @@ interface ImmersiveModeButtonProps {
   disabled?: boolean;
 }
 
-//function which will be immserivceModeButton on click disabled and the immersiveMode Button props
-//disabled is a boolean that is passed to the button 
-//onClick is a function that is paused to the button 
-//the function click is a function is passed to the button to the disabled to the immsersiveMode button props
-
 function ImmersiveModeButton({ onClick, disabled }: ImmersiveModeButtonProps) {
   return (
     <button

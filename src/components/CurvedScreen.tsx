@@ -14,13 +14,48 @@ export interface CurvedScreenOptions {
   material?: THREE.Material;
 }
 
-/**
- * Creates a curved screen mesh representing a segment of a cylinder.
- * This is designed to display video content in an immersive portal scene.
- * 
- * @param options Configuration options for the curved screen
- * @returns A THREE.Mesh representing the curved screen
- */
+export interface FlatScreenOptions {
+  width?: number;
+  height?: number;
+  position?: THREE.Vector3;
+  rotation?: THREE.Euler;
+  material?: THREE.Material;
+}
+
+export function createFlatScreen(options: FlatScreenOptions = {}): THREE.Mesh {
+  const {
+    width = 1.6,
+    height = 0.9,
+    position = new THREE.Vector3(0, 1.4, -2.0),
+    rotation,
+    material,
+  } = options;
+
+  const geometry = new THREE.PlaneGeometry(width, height);
+  
+  let screenMaterial: THREE.Material;
+  
+  if (material) {
+    screenMaterial = material;
+  } else {
+    screenMaterial = new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      transparent: true,
+      opacity: 0.0,
+      side: THREE.DoubleSide,
+    });
+  }
+
+  const mesh = new THREE.Mesh(geometry, screenMaterial);
+  mesh.position.copy(position);
+  
+  if (rotation) {
+    mesh.rotation.copy(rotation);
+  }
+
+  return mesh;
+}
+
 export function createCurvedScreen(options: CurvedScreenOptions = {}): THREE.Mesh {
   const {
     radius = 1.3, 
@@ -95,4 +130,3 @@ export function createCurvedScreen(options: CurvedScreenOptions = {}): THREE.Mes
 }
 
 export default createCurvedScreen;
-

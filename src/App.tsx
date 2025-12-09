@@ -13,12 +13,6 @@ function App() {
     }
   };
 
-  // const handleEnterPortal = () => { 
-  //   if (youtubeUrl.trim()) {
-  //     setIsPortal(true);
-  //   }
-  // };
-
   const handleExitImmersive = () => {
     setIsImmersive(false);
   };
@@ -80,4 +74,3 @@ const styles: Record<string, React.CSSProperties> = {
 };
 
 export default App;
-

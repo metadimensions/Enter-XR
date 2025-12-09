@@ -1,108 +1,117 @@
-# YouTube Proxy Service (Python + yt-dlp)
+# Enter VR Backend
 
-This is a simple FastAPI service that uses `yt-dlp` to extract YouTube video URLs. This bypasses YouTube's bot detection and works reliably.
+FastAPI backend service for the Enter VR application.
 
-## Quick Setup
+## Features
 
-### Option 1: Deploy to Railway (Easiest)
+- YouTube video proxy (bypass CORS for VR playback)
+- YouTube transcript fetching
+- AI-powered fact card generation using Claude
 
-1. **Install Railway CLI:**
-   ```bash
-   npm i -g @railway/cli
-   railway login
-   ```
+## Endpoints
 
-2. **Deploy:**
-   ```bash
-   cd backend/python
-   railway init
-   railway up
-   ```
-   
-   **Note:** Railway will automatically detect FastAPI and use `uvicorn` to start the app. The `app.py` file must be in the root of the `python/` directory.
+| Endpoint | Description |
+|----------|-------------|
+| `GET /` | Service info |
+| `GET /health` | Health check |
+| `GET /api/youtube/{video_id}` | Get direct video URL |
+| `GET /api/youtube/{video_id}/stream` | Stream video (CORS proxy) |
+| `GET /api/youtube/{video_id}/transcript` | Get video transcript |
+| `GET /api/youtube/{video_id}/fact-cards` | Generate AI fact cards |
 
-3. **Get your service URL** (e.g., `https://your-app.railway.app`)
+## Deploy to Railway
 
-4. **Set in Supabase:**
-   ```bash
-   # Use the URL from Railway (add https:// prefix)
-   supabase secrets set YTDLP_SERVICE_URL=https://your-app.up.railway.app
-   ```
-   
-   **Note:** Railway URLs typically look like `your-app.up.railway.app` - make sure to include the `https://` prefix!
-
-### Option 2: Deploy to Render
-
-1. Create a new **Web Service** on Render
-2. Connect your GitHub repo
-3. Set:
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `uvicorn youtube_proxy_service:app --host 0.0.0.0 --port $PORT`
-4. Deploy and get your URL
-5. Set `YTDLP_SERVICE_URL` in Supabase
-
-### Option 3: Deploy to Fly.io
+### 1. Create Railway Project
 
 ```bash
+# Install Railway CLI
+npm install -g @railway/cli
+
+# Login to Railway
+railway login
+
+# Initialize project (from backend/python directory)
 cd backend/python
-fly launch
-fly deploy
+railway init
 ```
 
-### Option 4: Run Locally (for testing)
+### 2. Set Environment Variables
+
+In Railway dashboard, add these environment variables:
+
+```
+ANTHROPIC_API_KEY=sk-ant-api03-...  # For AI fact card generation
+PORT=8000                            # Railway sets this automatically
+```
+
+### 3. Deploy
 
 ```bash
-cd backend/python
+railway up
+```
+
+Or connect your GitHub repo for automatic deployments.
+
+### 4. Get Your URL
+
+After deployment, Railway will provide a URL like:
+`https://your-app.up.railway.app`
+
+Update your frontend `.env`:
+```
+VITE_BACKEND_URL=https://your-app.up.railway.app
+```
+
+## Local Development
+
+```bash
+# Install dependencies
 pip install -r requirements.txt
-uvicorn youtube_proxy_service:app --reload
+
+# Set environment variables (optional, for AI features)
+export ANTHROPIC_API_KEY=sk-ant-...
+
+# Run server
+python app.py
+
+# Or with uvicorn directly
+uvicorn app:app --reload --port 8000
 ```
 
-Then test:
-```bash
-curl http://localhost:8000/api/youtube/dQw4w9WgXcQ
-```
+## API Usage Examples
 
-## Configure Frontend
-
-Once deployed, update your frontend `.env` file:
-
-```env
-VITE_YOUTUBE_PROXY_URL=https://your-app.up.railway.app
-```
-
-**Important:** 
-- Use the Railway service URL directly (no `/api/youtube` suffix needed)
-- The frontend will automatically append `/api/youtube/{videoId}` to the URL
-- Make sure to include `https://` prefix
-
-### Alternative: Use Supabase Edge Function (Optional)
-
-If you prefer to use Supabase Edge Function as a proxy, set the environment variable in Supabase:
+### Get Transcript
 
 ```bash
-supabase secrets set YTDLP_SERVICE_URL=https://your-service-url.com
+curl http://localhost:8000/api/youtube/dQw4w9WgXcQ/transcript
 ```
 
-Or in Supabase Dashboard:
-- Go to Edge Functions > youtube-proxy > Settings > Secrets
-- Add: `YTDLP_SERVICE_URL` = `https://your-service-url.com`
+### Generate Fact Cards
 
-Then set `VITE_SUPABASE_URL` in your frontend `.env` instead.
+```bash
+curl "http://localhost:8000/api/youtube/dQw4w9WgXcQ/fact-cards?use_ai=true"
+```
 
-## How It Works
+Response:
+```json
+{
+  "video_id": "dQw4w9WgXcQ",
+  "title": "Rick Astley - Never Gonna Give You Up",
+  "duration": 213,
+  "fact_cards": [
+    {
+      "timestamp": 30,
+      "title": "Fun Fact",
+      "content": "This song was released in 1987...",
+      "duration": 45
+    }
+  ]
+}
+```
 
-1. Frontend requests video URL from Supabase Edge Function
-2. Edge Function checks for `YTDLP_SERVICE_URL` environment variable
-3. If set, it calls your Python service
-4. Python service uses `yt-dlp` to extract the video URL (bypasses bot detection)
-5. Returns direct video URL to frontend
-6. Frontend uses the URL for VideoTexture
+## Notes
 
-## Why This Works
-
-- `yt-dlp` handles YouTube's bot detection automatically
-- Works with encrypted URLs
-- Handles age-restricted videos
-- Works with region-locked videos
-- More reliable than HTML parsing
-
+- YouTube fact cards require the video to have captions/subtitles
+- AI generation uses Claude 3 Haiku for speed and cost efficiency
+- Falls back to basic fact cards if AI unavailable or no transcript
+- For VR playback, use direct video URLs (YouTube iframes don't work in WebXR)
